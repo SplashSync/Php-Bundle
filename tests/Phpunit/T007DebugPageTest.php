@@ -18,6 +18,7 @@ namespace Splash\Bundle\Tests\Phpunit;
 use PHPUnit\Framework\Assert;
 use Splash\Bundle\Dictionary\SplashBundleRoutes;
 use Splash\Bundle\Phpunit\ConnectorTestCase;
+use Splash\Validator\Phpunit\TestSequences;
 
 /**
  * Test the Debug Page of the SOAP Controller: the same page as the PHP module (splash/phpcore)
@@ -31,6 +32,7 @@ class T007DebugPageTest extends ConnectorTestCase
      */
     public function testDebugPage(string $sequence, string $serverId): void
     {
+        TestSequences::configure($sequence);
         $html = $this->getSoapPage(array("node" => $serverId));
 
         Assert::assertStringStartsWith("<!DOCTYPE html>", $html);

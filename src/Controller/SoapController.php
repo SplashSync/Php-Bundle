@@ -208,6 +208,7 @@ class SoapController extends AbstractController
             // Setup Php Errors Settings
             ini_set('display_errors', "1");
             error_reporting(E_ALL);
+
             //====================================================================//
             // Return Server Analyze, Features & Logs as a Debug Page
             return new Response(DebugPage::render());
