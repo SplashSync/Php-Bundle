@@ -33,7 +33,8 @@ class T007DebugPageTest extends ConnectorTestCase
     public function testDebugPage(string $sequence, string $serverId): void
     {
         TestSequences::configure($sequence);
-        $html = $this->getSoapPage(array("node" => $serverId));
+        $webserviceId = $this->getConnector($serverId)->getWebserviceId();
+        $html = $this->getSoapPage(array("node" => $webserviceId));
 
         Assert::assertStringStartsWith("<!DOCTYPE html>", $html);
         Assert::assertStringContainsString("<title>Splash Debug</title>", $html);

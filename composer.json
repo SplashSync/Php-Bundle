@@ -42,7 +42,7 @@
     
     "require-dev": {
         "ext-pdo_sqlite":                               "*",
-        "badpixxel/php-sdk":                            "^2.0|^3.0",
+        "badpixxel/php-sdk":                            "^3.0",
 
         "splash/faker":                                 "^3.0",
         "splash/validator":                             "^1.0",

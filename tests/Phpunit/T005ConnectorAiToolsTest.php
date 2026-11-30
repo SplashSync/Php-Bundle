@@ -27,7 +27,7 @@ use Splash\Core\Dictionary\AiTools\SplAiToolKinds;
 use Splash\Validator\Phpunit\TestSequences;
 
 /**
- * Test AI Tools of Connectors: tagged services on Standalone, none by default
+ * Test AI Tools of Connectors: tagged services on Standalone, connector own tools otherwise
  */
 class T005ConnectorAiToolsTest extends ConnectorTestCase
 {
@@ -42,19 +42,26 @@ class T005ConnectorAiToolsTest extends ConnectorTestCase
     {
         TestSequences::configure($sequence);
         $connector = $this->getConnector($serverId);
-        //====================================================================//
-        // Standalone Connector serves tagged services, others have no tools
-        $expected = ($connector instanceof Standalone)
-            ? array(SampleEcho::TYPE, SamplePingCapability::getType())
-            : array();
         $available = $connector->getAvailableAiTools();
-        sort($available);
-        Assert::assertEquals($expected, $available);
         //====================================================================//
         // Local Class gives the same list to Splash Core
         $local = Splash::aiTools();
+        sort($available);
         sort($local);
-        Assert::assertEquals($expected, $local);
+        Assert::assertEquals($available, $local);
+        //====================================================================//
+        // Others never serve the samples of the Standalone connector (they may serve their own tools)
+        if (!$connector instanceof Standalone) {
+            Assert::assertNotContains(SampleEcho::TYPE, $available);
+            Assert::assertNotContains(SamplePingCapability::getType(), $available);
+
+            return;
+        }
+        //====================================================================//
+        // Standalone Connector serves tagged services: the samples of this bundle,
+        // and the tools any other installed bundle tags (i.e. splash/faker)
+        Assert::assertContains(SampleEcho::TYPE, $available);
+        Assert::assertContains(SamplePingCapability::getType(), $available);
     }
 
     /**
@@ -105,7 +112,7 @@ class T005ConnectorAiToolsTest extends ConnectorTestCase
         TestSequences::configure($sequence);
         $connector = $this->getConnector($serverId);
         if (!$connector instanceof Standalone) {
-            Assert::assertEmpty($connector->getAvailableAiTools());
+            Assert::assertNotContains("sample_ping", $connector->getAvailableAiTools());
 
             return;
         }
