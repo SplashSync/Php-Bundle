@@ -19,6 +19,7 @@ use Exception;
 use SoapServer;
 use Splash\Bundle\Services\ConnectorsManager;
 use Splash\Core\Client\Splash;
+use Splash\Core\Helpers\Debug\DebugPage;
 use Splash\Core\Server\SplashServer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -208,15 +209,8 @@ class SoapController extends AbstractController
             ini_set('display_errors', "1");
             error_reporting(E_ALL);
             //====================================================================//
-            // Output Server Analyze & Debug
-            $html = SplashServer::getStatusInformations();
-            //====================================================================//
-            // Output Module Complete Log
-            $html .= Splash::log()->getHtmlLogList();
-
-            //====================================================================//
-            // Return Debug Response
-            return new Response($html);
+            // Return Server Analyze, Features & Logs as a Debug Page
+            return new Response(DebugPage::render());
         }
 
         //====================================================================//

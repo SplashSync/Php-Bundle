@@ -24,6 +24,8 @@ include:
 # Set any variables we need
 variables:
     COMPOSER_MEMORY_LIMIT:        -1
+    # Branch 3.0 ships the 3.2 releases: dependencies such as splash/faker require ^3.2
+    COMPOSER_ROOT_VERSION:        3.2.x-dev
     SYMFONY_DEPRECATIONS_HELPER:  disabled
 
 ################################################################
