@@ -107,9 +107,18 @@ abstract class ConnectorTestCase extends SymfonyBridge
     }
 
     /**
-     * {@inheritDoc}
+     * Execute Splash events, then rethrow the PHPUnit exception.
+     *
+     * Declared "never" (always throws): compatible with PHPUnit 10+ ("never")
+     * and with PHPUnit 9 ("void"), as "never" is a covariant return type.
+     *
+     * @param Throwable $throwable
+     *
+     * @throws Throwable
+     *
+     * @return never
      */
-    public function onNotSuccessfulTest(Throwable $throwable): void
+    public function onNotSuccessfulTest(Throwable $throwable): never
     {
         //====================================================================//
         // Execute System Events
