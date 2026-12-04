@@ -19,15 +19,21 @@ use PHPUnit\Framework\Assert;
 use Splash\Core\Client\Splash;
 use Splash\Core\Dictionary\Methods\SplObjectMethods;
 use Splash\Core\Dictionary\SplServices;
+use Splash\Core\Fields\ObjectField;
+use Splash\Core\Helpers\DataExtractor;
 use Splash\Local\Local;
 use Splash\Validator\Assertions\Client\ActionValidator;
 use Splash\Validator\Assertions\Objects\ObjectReadValidator;
 use Splash\Validator\Phpunit\TestContext;
+use Splash\Validator\Phpunit\TestObjects;
+use Splash\Validator\Phpunit\Tests\Delete\AbstractObjectDeleteTest;
 use Splash\Validator\Phpunit\Tests\Read\AbstractObjectReadingTest;
 use Splash\Validator\Services\ObjectDataComparator;
 
 /**
  * Base Class for Executing Reading of Multiple Objects at Once Tests
+ *
+ * @SuppressWarnings(CouplingBetweenObjects)
  */
 abstract class AbstractObjectMultiReadingTest extends AbstractObjectReadingTest
 {
@@ -53,6 +59,47 @@ abstract class AbstractObjectMultiReadingTest extends AbstractObjectReadingTest
     {
         $this->objectIds = $objectIds;
         $this->objectsDatasets = $objectDatasets;
+    }
+
+    /**
+     * Load Existing Objects, Read One by One: Expected Data for Multi-Read
+     *
+     * Used for objects the tests cannot write (read only): the multi-read
+     * must return the same data as single reads. Loaded objects are protected
+     * from delete tests.
+     *
+     * @param string      $objectType Object Type Name
+     * @param ObjectField $field      Tested Object Field
+     * @param int         $count      Number of Objects to Load
+     *
+     * @return array<string, array> Objects Data, by Object ID
+     */
+    public static function loadExistingObjects(string $objectType, ObjectField $field, int $count): array
+    {
+        //====================================================================//
+        // Ensure Enough Objects Exist
+        $objectIds = TestObjects::getObjectIds($objectType);
+        Assert::assertGreaterThanOrEqual($count, count($objectIds), sprintf(
+            "%s objects cannot be written: at least %d existing objects are required to run this test.",
+            $objectType,
+            $count
+        ));
+        //====================================================================//
+        // Read Random Objects One by One
+        $fieldsIds = array((string) $field);
+        $objectDatasets = array();
+        foreach ((array) array_rand(array_flip($objectIds), $count) as $objectId) {
+            $response = Splash::object($objectType)->get((string) $objectId, $fieldsIds);
+            //====================================================================//
+            // Existing Data: Delete Tests must never Delete it
+            AbstractObjectDeleteTest::protect($objectType, (string) $objectId);
+            $objectDatasets[(string) $objectId] = DataExtractor::filterData(
+                ObjectReadValidator::assertValidResponse($response, (string) $objectId),
+                $fieldsIds
+            );
+        }
+
+        return $objectDatasets;
     }
 
     /**

@@ -21,6 +21,7 @@ use Splash\Bundle\Phpunit\Tests\Read\ObjectMultiReadTest;
 use Splash\Core\Fields\ObjectField;
 use Splash\Validator\Phpunit\TestContext;
 use Splash\Validator\Phpunit\Tests\ObjectCrudTest;
+use Splash\Validator\Phpunit\Tests\Write\ObjectWritingTest;
 use Splash\Validator\Phpunit\TestSequences;
 use Splash\Validator\SplashTestCase;
 
@@ -72,22 +73,30 @@ class C001ObjectsGetMultiTest extends SplashTestCase
         //====================================================================//
         // Configure Env. for Test Sequence
         TestSequences::configure($sequence);
-        //====================================================================//
-        // CREATE MULTIPLE OBJECTS & STORE THEM IN LOCAL ARRAY
-        //====================================================================//
         $objectTest = new ObjectCrudTest($sequence, $objectType);
         $objectTest->useServiceMethods($useService);
-        for ($i = 0; $i < self::MAX_ITEMS; $i++) {
+        if (!(new ObjectWritingTest())->isAllowed($sequence, $objectType, $field)) {
             //====================================================================//
-            // Execute Write Test
-            $objectTest->executeWriteTest($field);
+            // OBJECTS CANNOT BE WRITTEN => USE EXISTING OBJECTS
             //====================================================================//
-            // Store Object Id and Data
-            $objectId = TestContext::objectId();
-            Assert::assertNotEmpty($objectId, "Object Id is Empty");
-            $objectIds[] = $objectId;
-            $objectDatasets[$objectId] = TestContext::dataset();
-            TestContext::setObjectId(null);
+            $objectDatasets = ObjectMultiReadTest::loadExistingObjects($objectType, $field, self::MAX_ITEMS);
+            $objectIds = array_map('strval', array_keys($objectDatasets));
+        } else {
+            //====================================================================//
+            // CREATE MULTIPLE OBJECTS & STORE THEM IN LOCAL ARRAY
+            //====================================================================//
+            for ($i = 0; $i < self::MAX_ITEMS; $i++) {
+                //====================================================================//
+                // Execute Write Test
+                $objectTest->executeWriteTest($field);
+                //====================================================================//
+                // Store Object Id and Data
+                $objectId = TestContext::objectId();
+                Assert::assertNotEmpty($objectId, "Object Id is Empty");
+                $objectIds[] = $objectId;
+                $objectDatasets[$objectId] = TestContext::dataset();
+                TestContext::setObjectId(null);
+            }
         }
         //====================================================================//
         // READ MULTIPLE OBJECTS AT ONCE & VERIFY RESPONSE
@@ -96,5 +105,11 @@ class C001ObjectsGetMultiTest extends SplashTestCase
             ->setReadTest(new ObjectMultiReadTest($objectIds, $objectDatasets))
             ->executeReadTest($field)
         ;
+        //====================================================================//
+        // DELETE OBJECTS: LOADED (EXISTING) OBJECTS ARE PROTECTED
+        //====================================================================//
+        foreach ($objectIds as $objectId) {
+            $objectTest->forceObjectId($objectId)->executeDeleteTest();
+        }
     }
 }
