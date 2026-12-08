@@ -33,6 +33,11 @@ trait ConnectorsTrait
     private array $connectors;
 
     /**
+     * Server ID the Splash Core was last booted for by identify()
+     */
+    private ?string $identifiedServerId = null;
+
+    /**
      * Add a Connector Service to Manager
      *
      * @throws Exception
@@ -146,25 +151,8 @@ trait ConnectorsTrait
         }
 
         //====================================================================//
-        // Setup Splash Local Class
-        try {
-            $local = Splash::local();
-        } catch (Exception $e) {
-            return null;
-        }
-        if ($local instanceof Local) {
-            $local->setServerId($serverId);
-        }
-        //====================================================================//
-        // Setup Splash Logger
-        Splash::log()->setPrefix((string) $this->getServerName($serverId));
-        //====================================================================//
-        // Reboot Splash Core Module
-        Splash::reboot();
-
-        //====================================================================//
-        // Return ServerId
-        return $serverId;
+        // Setup Splash Local Class & Core Module for this Server
+        return $this->bootServer($serverId) ? $serverId : null;
     }
 
     /**
@@ -194,25 +182,8 @@ trait ConnectorsTrait
         }
 
         //====================================================================//
-        // Setup Splash Local Class
-        try {
-            $local = Splash::local();
-        } catch (Exception $e) {
-            return null;
-        }
-        if ($local instanceof Local) {
-            $local->setServerId($serverId);
-        }
-        //====================================================================//
-        // Setup Splash Logger
-        Splash::log()->setPrefix((string) $this->getServerName($serverId));
-        //====================================================================//
-        // Reboot Splash Core Module
-        Splash::reboot();
-
-        //====================================================================//
-        // Return ServerId
-        return $serverId;
+        // Setup Splash Local Class & Core Module for this Server
+        return $this->bootServer($serverId) ? $serverId : null;
     }
 
     /**
@@ -234,5 +205,50 @@ trait ConnectorsTrait
         }
 
         return $response;
+    }
+
+    /**
+     * Setup Splash Local Class, Logger & Core Module for a Server
+     *
+     * The core is rebooted only when switching to another server. Rebooting
+     * it again for the server already active would clear the session
+     * commits, the objects locks and the logs: identify() runs before every
+     * commit, so a single Doctrine flush committing two objects lost the
+     * first commit and the locks set by the caller.
+     *
+     * @param string $serverId Server ID
+     *
+     * @return bool False if Splash Local Class is not available
+     */
+    private function bootServer(string $serverId): bool
+    {
+        //====================================================================//
+        // Setup Splash Local Class
+        try {
+            $local = Splash::local();
+        } catch (Exception $e) {
+            return false;
+        }
+        //====================================================================//
+        // Same Server Already Active => Nothing to Reboot
+        $isActive = ($local instanceof Local)
+            && ($this->identifiedServerId === $serverId)
+            && ($local->getServerId() === $serverId)
+        ;
+        if ($local instanceof Local) {
+            $local->setServerId($serverId);
+        }
+        //====================================================================//
+        // Setup Splash Logger
+        Splash::log()->setPrefix((string) $this->getServerName($serverId));
+        if ($isActive) {
+            return true;
+        }
+        //====================================================================//
+        // Reboot Splash Core Module
+        Splash::reboot();
+        $this->identifiedServerId = $serverId;
+
+        return true;
     }
 }
