@@ -46,7 +46,7 @@ services:
         volumes:
             - ./:/var/www/html/
         environment:
-            COMPOSER_ROOT_VERSION:  3.2.x-dev
+            COMPOSER_ROOT_VERSION:  3.3.x-dev
             SERVER_ROOT:            /var/www/html/tests/public
         networks:
             default: { ipv4_address: 172.169.4.10, aliases: [ app.php-bundle.local ] }
@@ -63,7 +63,7 @@ services:
             - sf7-vendor:/var/www/html/vendor
         environment:
             SYMFONY_REQUIRE:        7.4.*
-            COMPOSER_ROOT_VERSION:  3.2.x-dev
+            COMPOSER_ROOT_VERSION:  3.3.x-dev
             SERVER_ROOT:            /var/www/html/tests/public
         networks:
             default:        { ipv4_address: 172.169.4.74, aliases: [ sf7.php-bundle.local ] }
@@ -80,7 +80,7 @@ services:
             - sf6-vendor:/var/www/html/vendor
         environment:
             SYMFONY_REQUIRE:        6.4.*
-            COMPOSER_ROOT_VERSION:  3.2.x-dev
+            COMPOSER_ROOT_VERSION:  3.3.x-dev
             SERVER_ROOT:            /var/www/html/tests/public
         networks:
             default:        { ipv4_address: 172.169.4.64, aliases: [ sf6.php-bundle.local ] }
@@ -97,7 +97,7 @@ services:
             - sf5-vendor:/var/www/html/vendor
         environment:
             SYMFONY_REQUIRE:        5.4.*
-            COMPOSER_ROOT_VERSION:  3.2.x-dev
+            COMPOSER_ROOT_VERSION:  3.3.x-dev
         networks:
             default:        { ipv4_address: 172.169.4.54, aliases: [ sf5.php-bundle.local ] }
 
