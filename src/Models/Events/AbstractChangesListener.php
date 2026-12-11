@@ -137,6 +137,56 @@ abstract class AbstractChangesListener
         );
     }
 
+    /**
+     * Get Related Objects to Commit with a Changed Object
+     *
+     * Override this method to propagate a change to other Splash objects,
+     * e.g. commit all variants when a base product changes,
+     * or commit the invoice when an order changes.
+     *
+     * @param object            $object    Changed Object
+     * @param string            $action    Committed Action Name
+     * @param AbstractConnector $connector Target Connector
+     *
+     * @return array<string, string[]> Splash Object Types => List of Objects IDs
+     *
+     * @SuppressWarnings(UnusedFormalParameter)
+     */
+    protected function getRelatedCommits(object $object, string $action, AbstractConnector $connector): array
+    {
+        return array();
+    }
+
+    /**
+     * Push an Objects Commit to the Connector
+     *
+     * Override this method to change when commits are sent,
+     * e.g. to defer them after Doctrine transactions.
+     *
+     * @param AbstractConnector $connector  Target Connector
+     * @param string            $serverId   Target Server ID
+     * @param string            $objectType Splash Object Type
+     * @param string[]          $objectIds  List of Splash Objects IDs
+     * @param string            $action     Committed Action Name
+     *
+     * @SuppressWarnings(UnusedFormalParameter)
+     */
+    protected function pushCommit(
+        AbstractConnector $connector,
+        string $serverId,
+        string $objectType,
+        array $objectIds,
+        string $action
+    ): void {
+        $connector->commit(
+            $objectType,
+            $objectIds,
+            $action,
+            static::getUsername(),
+            static::getComment($objectIds, $action),
+        );
+    }
+
     //====================================================================//
     //  Tooling Methods
     //====================================================================//
@@ -283,18 +333,48 @@ abstract class AbstractChangesListener
         // Transform Entities to Object Ids
         $objectIds = $this->getObjectIdentifiers($event, $connector);
         //====================================================================//
-        // Safety Check
-        if (empty($objectIds)) {
-            return;
+        // Execute Commit from Connector
+        if (!empty($objectIds)) {
+            $this->pushCommit($connector, $serverId, $objectType, $objectIds, $action);
         }
         //====================================================================//
-        // Execute Commit from Connector
-        $connector->commit(
-            $objectType,
-            $objectIds,
-            $action,
-            $this->getUsername(),
-            $this->getComment($objectIds, $action),
-        );
+        // Execute Related Objects Commits
+        foreach ($this->getEventRelatedCommits($event, $action, $connector) as $relatedType => $relatedIds) {
+            $this->pushCommit($connector, $serverId, $relatedType, $relatedIds, $action);
+        }
+    }
+
+    /**
+     * Safe Get Event Related Objects Commits
+     *
+     * @param GenericEvent      $event
+     * @param string            $action
+     * @param AbstractConnector $connector
+     *
+     * @return array<string, string[]> Splash Object Types => List of Objects IDs
+     */
+    private function getEventRelatedCommits(GenericEvent $event, string $action, AbstractConnector $connector): array
+    {
+        $subject = $event->getSubject();
+        $related = array();
+        foreach (is_array($subject) ? $subject : array($subject) as $object) {
+            //====================================================================//
+            // Check if Object is Managed
+            if (!is_object($object) || !self::isInClassMap(get_class($object))) {
+                continue;
+            }
+            //====================================================================//
+            // Collect Related Objects Ids
+            foreach ($this->getRelatedCommits($object, $action, $connector) as $relatedType => $relatedIds) {
+                $related[$relatedType] = array_merge($related[$relatedType] ?? array(), $relatedIds);
+            }
+        }
+        //====================================================================//
+        // Clean Results
+        foreach ($related as $relatedType => $relatedIds) {
+            $related[$relatedType] = array_values(array_unique(array_filter($relatedIds)));
+        }
+
+        return array_filter($related);
     }
 }

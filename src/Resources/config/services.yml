@@ -33,6 +33,12 @@ services:
         public: true
 
     ################################################################################
+    # Deferred Commits Queue: Send Entity Listeners Commits after Doctrine Flush
+    ################################################################################
+    Splash\Bundle\Services\Doctrine\:
+        resource:   '../../Services/Doctrine'
+
+    ################################################################################
     # Standalone Connector
     ################################################################################
     splash.connectors.standalone:
